@@ -67,7 +67,8 @@ final class AppState: ObservableObject {
     }
 
     private func loadVerbs() {
-        guard let url = Bundle.main.url(forResource: "verbs", withExtension: "json"),
+        guard let url = Bundle.main.url(forResource: "verbs", withExtension: "json")
+               ?? Bundle.main.url(forResource: "verbs", withExtension: "json", subdirectory: "Resources"),
               let raw = try? Data(contentsOf: url),
               var decoded = try? JSONDecoder().decode([Verb].self, from: raw) else {
             return
