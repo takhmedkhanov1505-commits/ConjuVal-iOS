@@ -30,27 +30,6 @@ enum AppTab: Int, CaseIterable {
 }
 
 /// Заполняет только нижние углы под скруглённым контентом цветом TabBar, не трогая верхний Safe Area
-struct BottomCornerMask: Shape {
-    var radius: CGFloat
-
-    func path(in rect: CGRect) -> Path {
-        var outer = Path(rect)
-        let innerExtended = CGRect(
-            x: rect.minX,
-            y: rect.minY - radius * 2,
-            width: rect.width,
-            height: rect.height + radius * 2
-        )
-        let rounded = UIBezierPath(
-            roundedRect: innerExtended,
-            byRoundingCorners: [.bottomLeft, .bottomRight],
-            cornerRadii: CGSize(width: radius, height: radius)
-        )
-        outer.addPath(Path(rounded.cgPath))
-        return outer
-    }
-}
-
 struct MainTabView: View {
     @EnvironmentObject var app: AppState
     @State private var selectedTab: AppTab = .practice
@@ -66,31 +45,32 @@ struct MainTabView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            // Единый фон верхнего Safe Area без серой полосы
-            pageTopBg.ignoresSafeArea()
+            barBg.ignoresSafeArea()
+            pageTopBg
+                .frame(height: 120)
+                .ignoresSafeArea(edges: .top)
 
             VStack(spacing: 0) {
-                ZStack(alignment: .bottom) {
-                    Group {
-                        switch selectedTab {
-                        case .practice:
-                            PracticeView()
-                        case .verbs:
-                            VerbsListView()
-                        case .settings:
-                            SettingsView()
-                        }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                    if dark {
-                        BottomCornerMask(radius: 24)
-                            .fill(barBg, style: FillStyle(eoFill: true))
-                            .frame(height: 24)
-                            .allowsHitTesting(false)
+                Group {
+                    switch selectedTab {
+                    case .practice:
+                        PracticeView()
+                    case .verbs:
+                        VerbsListView()
+                    case .settings:
+                        SettingsView()
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipShape(
+                    UnevenRoundedRectangle(
+                        topLeadingRadius: 0,
+                        bottomLeadingRadius: dark ? 24 : 0,
+                        bottomTrailingRadius: dark ? 24 : 0,
+                        topTrailingRadius: 0,
+                        style: .continuous
+                    )
+                )
 
                 // Flat 3-button TabBar
                 HStack(spacing: 0) {
@@ -131,7 +111,7 @@ struct MainTabView: View {
                     }
                 }
                 .padding(.horizontal, 8)
-                .background(barBg.ignoresSafeArea(edges: .bottom))
+                .background(barBg)
             }
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
