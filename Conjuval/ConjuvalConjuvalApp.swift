@@ -13,27 +13,223 @@ struct ConjuValApp: App {
     }
 }
 
+// MARK: - Custom 3-Tab Bar (Original ConjuGato Geometry & Vector Icons)
+enum AppTab: Int, CaseIterable {
+    case practice = 0
+    case verbs = 1
+    case settings = 2
+
+    var title: String {
+        switch self {
+        case .practice: return "Практика"
+        case .verbs: return "Глаголы"
+        case .settings: return "Настройки"
+        }
+    }
+}
+
+struct BottomRoundedClip: Shape {
+    var radius: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let path = UIBezierPath(
+            roundedRect: rect,
+            byRoundingCorners: [.bottomLeft, .bottomRight],
+            cornerRadii: CGSize(width: radius, height: radius)
+        )
+        return Path(path.cgPath)
+    }
+}
+
 struct MainTabView: View {
     @EnvironmentObject var app: AppState
+    @State private var selectedTab: AppTab = .practice
+
+    private var dark: Bool { app.data.isDark }
+    private var barBg: Color { dark ? Color(hex: "22242b") : Color(hex: "f7f7f9") }
+    private var inactiveColor: Color { dark ? Color(hex: "80838e") : Color(hex: "8a8d98") }
+    private var activeColor: Color { Color(hex: "e5811f") }
 
     var body: some View {
-        TabView {
-            PracticeView()
-                .tabItem {
-                    Label("Практика", systemImage: "graduationcap")
+        VStack(spacing: 0) {
+            ZStack {
+                switch selectedTab {
+                case .practice:
+                    PracticeView()
+                case .verbs:
+                    VerbsListView()
+                case .settings:
+                    SettingsView()
                 }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipShape(BottomRoundedClip(radius: dark ? 24 : 0))
+            .background(barBg)
 
-            VerbsListView()
-                .tabItem {
-                    Label("Глаголы", systemImage: "list.bullet.rectangle")
-                }
+            // Flat 3-button TabBar
+            HStack(spacing: 0) {
+                ForEach(AppTab.allCases, id: \.rawValue) { tab in
+                    let isSelected = selectedTab == tab
+                    let tint = isSelected ? activeColor : inactiveColor
 
-            SettingsView()
-                .tabItem {
-                    Label("Настройки", systemImage: "gearshape")
+                    Button {
+                        if selectedTab != tab {
+                            selectedTab = tab
+                            app.hapticLight()
+                        }
+                    } label: {
+                        VStack(spacing: 4) {
+                            ZStack {
+                                switch tab {
+                                case .practice:
+                                    TabCatIcon(color: tint)
+                                case .verbs:
+                                    TabVerbsListIcon(color: tint)
+                                case .settings:
+                                    TabGearIcon(color: tint)
+                                }
+                            }
+                            .frame(width: 28, height: 26)
+
+                            Text(tab.title)
+                                .font(Theme.font(10.5, weight: .medium))
+                                .foregroundStyle(tint)
+                                .lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 8)
+                        .padding(.bottom, 4)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
+            }
+            .padding(.horizontal, 8)
+            .background(barBg.ignoresSafeArea(edges: .bottom))
         }
-        .tint(Theme.accent)
+        .background(barBg.ignoresSafeArea())
+        .ignoresSafeArea(.keyboard, edges: .bottom)
+    }
+}
+
+// MARK: - 3 Custom Vector Tab Icons
+struct TabCatIcon: View {
+    let color: Color
+
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width
+            let h = size.height
+            let lw: CGFloat = 1.9
+
+            var head = Path()
+            head.move(to: CGPoint(x: w * 0.16, y: h * 0.48))
+            head.addLine(to: CGPoint(x: w * 0.16, y: h * 0.13))
+            head.addLine(to: CGPoint(x: w * 0.36, y: h * 0.27))
+            head.addQuadCurve(
+                to: CGPoint(x: w * 0.64, y: h * 0.27),
+                control: CGPoint(x: w * 0.50, y: h * 0.24)
+            )
+            head.addLine(to: CGPoint(x: w * 0.84, y: h * 0.13))
+            head.addLine(to: CGPoint(x: w * 0.84, y: h * 0.48))
+            head.addCurve(
+                to: CGPoint(x: w * 0.50, y: h * 0.90),
+                control1: CGPoint(x: w * 0.84, y: h * 0.76),
+                control2: CGPoint(x: w * 0.69, y: h * 0.90)
+            )
+            head.addCurve(
+                to: CGPoint(x: w * 0.16, y: h * 0.48),
+                control1: CGPoint(x: w * 0.31, y: h * 0.90),
+                control2: CGPoint(x: w * 0.16, y: h * 0.76)
+            )
+            head.closeSubpath()
+
+            ctx.stroke(head, with: .color(color), style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round))
+
+            let eyeR: CGFloat = 1.55
+            let leftEye = CGRect(x: w * 0.35 - eyeR, y: h * 0.50 - eyeR, width: eyeR * 2, height: eyeR * 2)
+            let rightEye = CGRect(x: w * 0.65 - eyeR, y: h * 0.50 - eyeR, width: eyeR * 2, height: eyeR * 2)
+            ctx.fill(Path(ellipseIn: leftEye), with: .color(color))
+            ctx.fill(Path(ellipseIn: rightEye), with: .color(color))
+
+            var mouth = Path()
+            let my = h * 0.67
+            mouth.move(to: CGPoint(x: w * 0.37, y: my))
+            mouth.addQuadCurve(to: CGPoint(x: w * 0.50, y: my - 1.2), control: CGPoint(x: w * 0.435, y: my + 3.4))
+            mouth.addQuadCurve(to: CGPoint(x: w * 0.63, y: my), control: CGPoint(x: w * 0.565, y: my + 3.4))
+            ctx.stroke(mouth, with: .color(color), style: StrokeStyle(lineWidth: 1.65, lineCap: .round, lineJoin: .round))
+        }
+    }
+}
+
+struct TabVerbsListIcon: View {
+    let color: Color
+
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width
+            let h = size.height
+            let lw: CGFloat = 1.85
+
+            let box = CGRect(x: w * 0.16, y: h * 0.13, width: w * 0.68, height: h * 0.74)
+            ctx.stroke(Path(roundedRect: box, cornerRadius: 3.6), with: .color(color), style: StrokeStyle(lineWidth: lw))
+
+            let rowsY: [CGFloat] = [h * 0.33, h * 0.50, h * 0.67]
+            for ry in rowsY {
+                let dot = CGRect(x: w * 0.28 - 1.25, y: ry - 1.25, width: 2.5, height: 2.5)
+                ctx.fill(Path(ellipseIn: dot), with: .color(color))
+
+                var line = Path()
+                line.move(to: CGPoint(x: w * 0.40, y: ry))
+                line.addLine(to: CGPoint(x: w * 0.71, y: ry))
+                ctx.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: lw, lineCap: .round))
+            }
+        }
+    }
+}
+
+struct TabGearIcon: View {
+    let color: Color
+
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width
+            let h = size.height
+            let c = CGPoint(x: w * 0.5, y: h * 0.5)
+            let rOuter = min(w, h) * 0.42
+            let rRoot = min(w, h) * 0.31
+            let lw: CGFloat = 1.75
+            let teeth = 8
+
+            var gear = Path()
+            for i in 0..<teeth {
+                let base = Double(i) * (2.0 * .pi / Double(teeth))
+                let step = (2.0 * .pi / Double(teeth))
+                let a1 = base - step * 0.22
+                let a2 = base - step * 0.13
+                let a3 = base + step * 0.13
+                let a4 = base + step * 0.22
+
+                let p1 = CGPoint(x: c.x + CGFloat(cos(a1)) * rRoot, y: c.y + CGFloat(sin(a1)) * rRoot)
+                let p2 = CGPoint(x: c.x + CGFloat(cos(a2)) * rOuter, y: c.y + CGFloat(sin(a2)) * rOuter)
+                let p3 = CGPoint(x: c.x + CGFloat(cos(a3)) * rOuter, y: c.y + CGFloat(sin(a3)) * rOuter)
+                let p4 = CGPoint(x: c.x + CGFloat(cos(a4)) * rRoot, y: c.y + CGFloat(sin(a4)) * rRoot)
+
+                if i == 0 { gear.move(to: p1) } else { gear.addLine(to: p1) }
+                gear.addLine(to: p2)
+                gear.addLine(to: p3)
+                gear.addLine(to: p4)
+
+                let nextA1 = Double(i + 1) * step - step * 0.22
+                gear.addArc(center: c, radius: rRoot, startAngle: .radians(a4), endAngle: .radians(nextA1), clockwise: false)
+            }
+            gear.closeSubpath()
+            ctx.stroke(gear, with: .color(color), style: StrokeStyle(lineWidth: lw, lineJoin: .round))
+
+            let holeR = min(w, h) * 0.14
+            let hole = CGRect(x: c.x - holeR, y: c.y - holeR, width: holeR * 2, height: holeR * 2)
+            ctx.stroke(Path(ellipseIn: hole), with: .color(color), style: StrokeStyle(lineWidth: lw))
+        }
     }
 }
 
