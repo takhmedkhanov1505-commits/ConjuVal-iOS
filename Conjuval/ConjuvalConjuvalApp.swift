@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 @main
 struct ConjuValApp: App {
@@ -13,7 +14,7 @@ struct ConjuValApp: App {
     }
 }
 
-// MARK: - Custom 3-Tab Bar (Original ConjuGato Geometry & Vector Icons)
+// MARK: - Custom 3-Tab Bar
 enum AppTab: Int, CaseIterable {
     case practice = 0
     case verbs = 1
@@ -28,16 +29,25 @@ enum AppTab: Int, CaseIterable {
     }
 }
 
-struct BottomRoundedClip: Shape {
+/// Заполняет только нижние углы под скруглённым контентом цветом TabBar, не трогая верхний Safe Area
+struct BottomCornerMask: Shape {
     var radius: CGFloat
 
     func path(in rect: CGRect) -> Path {
-        let path = UIBezierPath(
-            roundedRect: rect,
+        var outer = Path(rect)
+        let innerExtended = CGRect(
+            x: rect.minX,
+            y: rect.minY - radius * 2,
+            width: rect.width,
+            height: rect.height + radius * 2
+        )
+        let rounded = UIBezierPath(
+            roundedRect: innerExtended,
             byRoundingCorners: [.bottomLeft, .bottomRight],
             cornerRadii: CGSize(width: radius, height: radius)
         )
-        return Path(path.cgPath)
+        outer.addPath(Path(rounded.cgPath))
+        return outer
     }
 }
 
@@ -47,67 +57,83 @@ struct MainTabView: View {
 
     private var dark: Bool { app.data.isDark }
     private var barBg: Color { dark ? Color(hex: "22242b") : Color(hex: "f7f7f9") }
+    private var pageTopBg: Color {
+        if !dark { return Color(hex: "f2f2f7") }
+        return selectedTab == .practice ? Color(hex: "191b20") : Color.black
+    }
     private var inactiveColor: Color { dark ? Color(hex: "80838e") : Color(hex: "8a8d98") }
     private var activeColor: Color { Color(hex: "e5811f") }
 
     var body: some View {
-        VStack(spacing: 0) {
-            ZStack {
-                switch selectedTab {
-                case .practice:
-                    PracticeView()
-                case .verbs:
-                    VerbsListView()
-                case .settings:
-                    SettingsView()
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .clipShape(BottomRoundedClip(radius: dark ? 24 : 0))
-            .background(barBg)
+        ZStack(alignment: .top) {
+            // Единый фон верхнего Safe Area без серой полосы
+            pageTopBg.ignoresSafeArea()
 
-            // Flat 3-button TabBar
-            HStack(spacing: 0) {
-                ForEach(AppTab.allCases, id: \.rawValue) { tab in
-                    let isSelected = selectedTab == tab
-                    let tint = isSelected ? activeColor : inactiveColor
-
-                    Button {
-                        if selectedTab != tab {
-                            selectedTab = tab
-                            app.hapticLight()
+            VStack(spacing: 0) {
+                ZStack(alignment: .bottom) {
+                    Group {
+                        switch selectedTab {
+                        case .practice:
+                            PracticeView()
+                        case .verbs:
+                            VerbsListView()
+                        case .settings:
+                            SettingsView()
                         }
-                    } label: {
-                        VStack(spacing: 4) {
-                            ZStack {
-                                switch tab {
-                                case .practice:
-                                    TabCatIcon(color: tint)
-                                case .verbs:
-                                    TabVerbsListIcon(color: tint)
-                                case .settings:
-                                    TabGearIcon(color: tint)
-                                }
-                            }
-                            .frame(width: 28, height: 26)
-
-                            Text(tab.title)
-                                .font(Theme.font(10.5, weight: .medium))
-                                .foregroundStyle(tint)
-                                .lineLimit(1)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 8)
-                        .padding(.bottom, 4)
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                    if dark {
+                        BottomCornerMask(radius: 24)
+                            .fill(barBg, style: FillStyle(eoFill: true))
+                            .frame(height: 24)
+                            .allowsHitTesting(false)
+                    }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                // Flat 3-button TabBar
+                HStack(spacing: 0) {
+                    ForEach(AppTab.allCases, id: \.rawValue) { tab in
+                        let isSelected = selectedTab == tab
+                        let tint = isSelected ? activeColor : inactiveColor
+
+                        Button {
+                            if selectedTab != tab {
+                                selectedTab = tab
+                                app.hapticLight()
+                            }
+                        } label: {
+                            VStack(spacing: 4) {
+                                ZStack {
+                                    switch tab {
+                                    case .practice:
+                                        TabCatIcon(color: tint)
+                                    case .verbs:
+                                        TabVerbsListIcon(color: tint)
+                                    case .settings:
+                                        TabGearIcon(color: tint)
+                                    }
+                                }
+                                .frame(width: 28, height: 26)
+
+                                Text(tab.title)
+                                    .font(Theme.font(10.5, weight: .medium))
+                                    .foregroundStyle(tint)
+                                    .lineLimit(1)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 8)
+                            .padding(.bottom, 4)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 8)
+                .background(barBg.ignoresSafeArea(edges: .bottom))
             }
-            .padding(.horizontal, 8)
-            .background(barBg.ignoresSafeArea(edges: .bottom))
         }
-        .background(barBg.ignoresSafeArea())
         .ignoresSafeArea(.keyboard, edges: .bottom)
     }
 }
@@ -346,6 +372,9 @@ struct SettingsView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background((dark ? Color.black : Color(hex: "f2f2f7")).ignoresSafeArea())
+            .toolbarBackground(dark ? Color.black : Color(hex: "f2f2f7"), for: .navigationBar)
             .navigationTitle("Настройки")
             .alert("Сбросить прогресс?", isPresented: $confirmReset) {
                 Button("Отмена", role: .cancel) {}
