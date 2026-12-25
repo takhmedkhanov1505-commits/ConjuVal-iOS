@@ -5,6 +5,9 @@ struct VerbsListView: View {
     @State private var query: String = ""
     private var dark: Bool { app.data.isDark }
 
+    private var listBg: Color { dark ? Color.black : Color(hex: "f2f2f7") }
+    private var cellBg: Color { dark ? Color.black : Color.white }
+
     private var filtered: [Verb] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         guard !q.isEmpty else { return app.verbs }
@@ -18,29 +21,35 @@ struct VerbsListView: View {
 
     var body: some View {
         NavigationStack {
-            List(filtered) { verb in
-                let excluded = app.data.excludedVerbs.contains(verb.id)
-                NavigationLink {
-                    VerbDetailView(verb: verb, initialTenseId: "present")
-                } label: {
-                    HStack {
-                        Text(verb.displayTitle)
-                            .font(Theme.font(16.5, weight: .semibold))
-                            .foregroundStyle(Theme.text(dark))
-                        Spacer()
-                        Text(verb.ru)
-                            .font(Theme.font(15))
-                            .foregroundStyle(Theme.textSec(dark))
-                            .lineLimit(1)
+            ZStack {
+                listBg.ignoresSafeArea()
+
+                List(filtered) { verb in
+                    let excluded = app.data.excludedVerbs.contains(verb.id)
+                    NavigationLink {
+                        VerbDetailView(verb: verb, initialTenseId: "present")
+                    } label: {
+                        HStack {
+                            Text(verb.displayTitle)
+                                .font(Theme.font(16.5, weight: .semibold))
+                                .foregroundStyle(Theme.text(dark))
+                            Spacer()
+                            Text(verb.ru)
+                                .font(Theme.font(15))
+                                .foregroundStyle(Theme.textSec(dark))
+                                .lineLimit(1)
+                        }
+                        .opacity(excluded ? 0.45 : 1.0)
+                        .padding(.vertical, 3)
                     }
-                    .opacity(excluded ? 0.45 : 1.0)
-                    .padding(.vertical, 3)
+                    .listRowBackground(cellBg)
+                    .listRowSeparatorTint(dark ? Color.white.opacity(0.14) : Color.black.opacity(0.12))
                 }
-                .listRowBackground(Theme.surface(dark))
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .background(Theme.bg(dark))
+            .toolbarBackground(listBg, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .navigationTitle("Глаголы")
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Поиск")
         }
@@ -59,111 +68,116 @@ struct VerbDetailView: View {
 
     private var dark: Bool { app.data.isDark }
 
-    // Цвета полос и строк 1-в-1 как в оригинальной таблице
-    private var bandBg: Color { dark ? Color(hex: "16171c") : Color(hex: "ebebf0") }
-    private var rowBg: Color { dark ? Color(hex: "21232b") : Color.white }
-    private var rowDivider: Color { dark ? Color.white.opacity(0.07) : Color.black.opacity(0.09) }
-    private var bandDivider: Color { dark ? Color.white.opacity(0.05) : Color.black.opacity(0.07) }
+    // Чистый чёрный фон (#000000) и ячейки (#1c1c1e) как в Настройках и оригинале
+    private var bandBg: Color { dark ? Color.black : Color(hex: "f2f2f7") }
+    private var rowBg: Color { dark ? Color(hex: "1c1c1e") : Color.white }
+    private var rowDivider: Color { dark ? Color.white.opacity(0.1) : Color.black.opacity(0.09) }
+    private var bandDivider: Color { dark ? Color.white.opacity(0.08) : Color.black.opacity(0.07) }
 
     private var currentTenses: [TenseInfo] {
         TenseInfo.all.filter { $0.moodGroup == moodGroup }
     }
 
     var body: some View {
-        List {
-            // 1. Переключатель наклонений внутри списка (уезжает вверх при скролле)
-            Picker("Наклонение", selection: $moodGroup) {
-                Text("Изъявительное").tag("indicatiu")
-                Text("Сослагательное").tag("subjuntiu")
-                Text("Прочие").tag("altres")
-            }
-            .pickerStyle(.segmented)
-            .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 14, trailing: 16))
-            .listRowBackground(bandBg)
-            .listRowSeparator(.hidden)
+        ZStack {
+            bandBg.ignoresSafeArea()
 
-            // 2. Перевод глагола
-            HStack(spacing: 10) {
-                Text("🇷🇺")
-                    .font(.system(size: 19))
-                Text(verb.ru)
-                    .font(Theme.font(16.5, weight: .semibold))
-                    .foregroundStyle(Theme.text(dark))
-                Spacer()
-            }
-            .listRowInsets(EdgeInsets(top: 13, leading: 16, bottom: 13, trailing: 16))
-            .listRowBackground(rowSurface(showBottomDivider: true, insetLeading: 16))
-            .listRowSeparator(.hidden)
-
-            // 3. Тумблер участия глагола в практике
-            Toggle(isOn: Binding(
-                get: { !app.data.excludedVerbs.contains(verb.id) },
-                set: { include in
-                    if include { app.data.excludedVerbs.remove(verb.id) }
-                    else { app.data.excludedVerbs.insert(verb.id) }
-                    app.save()
-                    if !include, app.currentCard?.verbId == verb.id {
-                        app.pickNextCard(pushHistory: false)
-                    }
+            List {
+                // 1. Переключатель наклонений внутри списка (уезжает вверх при скролле)
+                Picker("Наклонение", selection: $moodGroup) {
+                    Text("Изъявительное").tag("indicatiu")
+                    Text("Сослагательное").tag("subjuntiu")
+                    Text("Прочие").tag("altres")
                 }
-            )) {
-                Text("Включён в практику")
-                    .font(Theme.font(16))
-                    .foregroundStyle(Theme.text(dark))
-            }
-            .tint(Theme.accent)
-            .listRowInsets(EdgeInsets(top: 9, leading: 16, bottom: 9, trailing: 16))
-            .listRowBackground(rowSurface(showBottomDivider: false, insetLeading: 0))
-            .listRowSeparator(.hidden)
-
-            // 4. Подсказка под тумблером
-            Text("Нажмите на форму глагола, чтобы проговорить.\nПроведите по ней влево, чтобы убрать её из практики.")
-                .font(Theme.font(13))
-                .foregroundStyle(Theme.textSec(dark))
-                .lineSpacing(2)
-                .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 12, trailing: 16))
-                .listRowBackground(bandSurface())
+                .pickerStyle(.segmented)
+                .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 14, trailing: 16))
+                .listRowBackground(bandBg)
                 .listRowSeparator(.hidden)
 
-            // 5. Неличные формы (во вкладке «Прочие»)
-            if moodGroup == "altres" {
-                tenseHeaderRow(id: "nonFinite", title: "НЕЛИЧНЫЕ ФОРМЫ", hasTip: false)
+                // 2. Перевод глагола
+                HStack(spacing: 10) {
+                    Text("🇷🇺")
+                        .font(.system(size: 19))
+                    Text(verb.ru)
+                        .font(Theme.font(16.5, weight: .semibold))
+                        .foregroundStyle(Theme.text(dark))
+                    Spacer()
+                }
+                .listRowInsets(EdgeInsets(top: 13, leading: 16, bottom: 13, trailing: 16))
+                .listRowBackground(rowSurface(showBottomDivider: true, insetLeading: 16))
+                .listRowSeparator(.hidden)
 
-                if !collapsedSections.contains("nonFinite") {
-                    if let g = verb.gerundi {
-                        nonFiniteRow(label: "Gerundi", key: "gerundi", item: g, isLast: verb.participi == nil)
+                // 3. Тумблер участия глагола в практике
+                Toggle(isOn: Binding(
+                    get: { !app.data.excludedVerbs.contains(verb.id) },
+                    set: { include in
+                        if include { app.data.excludedVerbs.remove(verb.id) }
+                        else { app.data.excludedVerbs.insert(verb.id) }
+                        app.save()
+                        if !include, app.currentCard?.verbId == verb.id {
+                            app.pickNextCard(pushHistory: false)
+                        }
                     }
-                    if let p = verb.participi {
-                        nonFiniteRow(label: "Participi", key: "participi", item: p, isLast: true)
+                )) {
+                    Text("Включён в практику")
+                        .font(Theme.font(16))
+                        .foregroundStyle(Theme.text(dark))
+                }
+                .tint(Theme.accent)
+                .listRowInsets(EdgeInsets(top: 9, leading: 16, bottom: 9, trailing: 16))
+                .listRowBackground(rowSurface(showBottomDivider: false, insetLeading: 0))
+                .listRowSeparator(.hidden)
+
+                // 4. Подсказка под тумблером
+                Text("Нажмите на форму глагола, чтобы проговорить.\nПроведите по ней влево, чтобы убрать её из практики.")
+                    .font(Theme.font(13))
+                    .foregroundStyle(Theme.textSec(dark))
+                    .lineSpacing(2)
+                    .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 12, trailing: 16))
+                    .listRowBackground(bandSurface())
+                    .listRowSeparator(.hidden)
+
+                // 5. Неличные формы (во вкладке «Прочие»)
+                if moodGroup == "altres" {
+                    tenseHeaderRow(id: "nonFinite", title: "НЕЛИЧНЫЕ ФОРМЫ", hasTip: false)
+
+                    if !collapsedSections.contains("nonFinite") {
+                        if let g = verb.gerundi {
+                            nonFiniteRow(label: "Gerundi", key: "gerundi", item: g, isLast: verb.participi == nil)
+                        }
+                        if let p = verb.participi {
+                            nonFiniteRow(label: "Participi", key: "participi", item: p, isLast: true)
+                        }
+                    }
+                }
+
+                // 6. Секции времён
+                ForEach(currentTenses) { tense in
+                    if let list = verb.tenses[tense.id] {
+                        tenseHeaderRow(id: tense.id, title: tense.tableHeader, hasTip: true)
+                            .id("hdr_\(tense.id)")
+
+                        if !collapsedSections.contains(tense.id) {
+                            if visibleTips.contains(tense.id) {
+                                tenseTipRow(tense: tense)
+                                    .id("tip_\(tense.id)")
+                            }
+
+                            let isImperative = tense.id == "imperatiu" || tense.id == "imperatiu_neg"
+                            ForEach(0..<6, id: \.self) { idx in
+                                conjugationRow(tense: tense, list: list, idx: idx, isImperative: isImperative)
+                                    .id("\(verb.id):\(tense.id):\(idx)")
+                            }
+                        }
                     }
                 }
             }
-
-            // 6. Секции времён (без системного Section header — сплошные полосы без багов и прилипания)
-            ForEach(currentTenses) { tense in
-                if let list = verb.tenses[tense.id] {
-                    tenseHeaderRow(id: tense.id, title: tense.tableHeader, hasTip: true)
-                        .id("hdr_\(tense.id)")
-
-                    if !collapsedSections.contains(tense.id) {
-                        if visibleTips.contains(tense.id) {
-                            tenseTipRow(tense: tense)
-                                .id("tip_\(tense.id)")
-                        }
-
-                        let isImperative = tense.id == "imperatiu" || tense.id == "imperatiu_neg"
-                        ForEach(0..<6, id: \.self) { idx in
-                            conjugationRow(tense: tense, list: list, idx: idx, isImperative: isImperative)
-                                .id("\(verb.id):\(tense.id):\(idx)")
-                        }
-                    }
-                }
-            }
+            .listStyle(.plain)
+            .environment(\.defaultMinListRowHeight, 1)
+            .scrollContentBackground(.hidden)
         }
-        .listStyle(.plain)
-        .environment(\.defaultMinListRowHeight, 1)
-        .scrollContentBackground(.hidden)
-        .background(bandBg)
+        .toolbarBackground(bandBg, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
