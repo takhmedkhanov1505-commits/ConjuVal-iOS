@@ -8,27 +8,18 @@ settings:
     SWIFT_VERSION: "5.9"
     TARGETED_DEVICE_FAMILY: "1"
     SUPPORTS_MACCATALYST: NO
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 targets:
   ConjuVal:
     type: application
     platform: iOS
     sources:
-      - path: ConjuVal
-        excludes:
-          - "Resources/**"
-    resources:
-      - path: ConjuVal/Resources
+      - path: Conjuval
     info:
-      path: ConjuVal/Info.plist
+      path: Conjuval/Info.plist
       properties:
         CFBundleDisplayName: ConjuVal
         UILaunchScreen:
           UIColorName: ""
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        UIUserInterfaceStyle: Dark
-        UIAppFonts:
-          - FiraSans-Regular.ttf
-          - FiraSans-Medium.ttf
-          - FiraSans-SemiBold.ttf
-          - FiraSans-Bold.ttf
