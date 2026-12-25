@@ -2,6 +2,135 @@ import SwiftUI
 import UIKit
 import Combine
 
+// MARK: - Custom Vector Tool Icons (1:1 Match with Original)
+struct ToolHistoryIcon: View {
+    let color: Color
+
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width
+            let h = size.height
+            let c = CGPoint(x: w * 0.53, y: h * 0.5)
+            let r = min(w, h) * 0.37
+            let lw: CGFloat = 2.15
+
+            // Circular arc from ~155° clockwise to 180° (9 o'clock)
+            var arc = Path()
+            arc.addArc(
+                center: c,
+                radius: r,
+                startAngle: .degrees(148),
+                endAngle: .degrees(-182),
+                clockwise: true
+            )
+            ctx.stroke(arc, with: .color(color), style: StrokeStyle(lineWidth: lw, lineCap: .round))
+
+            // Arrowhead pointing down-left at 9 o'clock
+            let tip = CGPoint(x: c.x - r, y: c.y + 1.0)
+            var arrow = Path()
+            arrow.move(to: CGPoint(x: tip.x - 4.4, y: tip.y - 4.6))
+            arrow.addLine(to: tip)
+            arrow.addLine(to: CGPoint(x: tip.x + 4.8, y: tip.y - 4.2))
+            ctx.stroke(arrow, with: .color(color), style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round))
+
+            // Clock hands (12 o'clock -> center -> 4 o'clock)
+            var hands = Path()
+            hands.move(to: CGPoint(x: c.x, y: c.y - r * 0.52))
+            hands.addLine(to: c)
+            hands.addLine(to: CGPoint(x: c.x + r * 0.36, y: c.y + r * 0.28))
+            ctx.stroke(hands, with: .color(color), style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round))
+        }
+    }
+}
+
+struct ToolBookIcon: View {
+    let color: Color
+
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width
+            let h = size.height
+            let lw: CGFloat = 2.15
+
+            let midX = w * 0.5
+            let leftX = w * 0.14
+            let rightX = w * 0.86
+            let topY = h * 0.24
+            let botY = h * 0.75
+            let archLift: CGFloat = 3.8
+
+            var leftPage = Path()
+            leftPage.move(to: CGPoint(x: midX, y: topY + 2.5))
+            leftPage.addQuadCurve(
+                to: CGPoint(x: leftX, y: topY + 2.0),
+                control: CGPoint(x: (midX + leftX) * 0.5, y: topY - archLift)
+            )
+            leftPage.addLine(to: CGPoint(x: leftX, y: botY))
+            leftPage.addQuadCurve(
+                to: CGPoint(x: midX, y: botY + 2.5),
+                control: CGPoint(x: (midX + leftX) * 0.5, y: botY - archLift)
+            )
+
+            var rightPage = Path()
+            rightPage.move(to: CGPoint(x: midX, y: topY + 2.5))
+            rightPage.addQuadCurve(
+                to: CGPoint(x: rightX, y: topY + 2.0),
+                control: CGPoint(x: (midX + rightX) * 0.5, y: topY - archLift)
+            )
+            rightPage.addLine(to: CGPoint(x: rightX, y: botY))
+            rightPage.addQuadCurve(
+                to: CGPoint(x: midX, y: botY + 2.5),
+                control: CGPoint(x: (midX + rightX) * 0.5, y: botY - archLift)
+            )
+
+            var spine = Path()
+            spine.move(to: CGPoint(x: midX, y: topY + 2.5))
+            spine.addLine(to: CGPoint(x: midX, y: botY + 2.5))
+
+            let st = StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round)
+            ctx.stroke(leftPage, with: .color(color), style: st)
+            ctx.stroke(rightPage, with: .color(color), style: st)
+            ctx.stroke(spine, with: .color(color), style: st)
+        }
+    }
+}
+
+struct ToolSpeakerIcon: View {
+    let color: Color
+
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width
+            let h = size.height
+            let lw: CGFloat = 2.15
+
+            var bodyPath = Path()
+            bodyPath.move(to: CGPoint(x: w * 0.14, y: h * 0.38))
+            bodyPath.addLine(to: CGPoint(x: w * 0.31, y: h * 0.38))
+            bodyPath.addLine(to: CGPoint(x: w * 0.55, y: h * 0.19))
+            bodyPath.addLine(to: CGPoint(x: w * 0.55, y: h * 0.81))
+            bodyPath.addLine(to: CGPoint(x: w * 0.31, y: h * 0.62))
+            bodyPath.addLine(to: CGPoint(x: w * 0.14, y: h * 0.62))
+            bodyPath.closeSubpath()
+
+            ctx.stroke(bodyPath, with: .color(color), style: StrokeStyle(lineWidth: lw, lineCap: .round, lineJoin: .round))
+
+            let waveCenter = CGPoint(x: w * 0.56, y: h * 0.5)
+            var wave1 = Path()
+            wave1.addArc(center: waveCenter, radius: w * 0.16, startAngle: .degrees(-42), endAngle: .degrees(42), clockwise: false)
+            ctx.stroke(wave1, with: .color(color), style: StrokeStyle(lineWidth: lw, lineCap: .round))
+
+            var wave2 = Path()
+            wave2.addArc(center: waveCenter, radius: w * 0.29, startAngle: .degrees(-45), endAngle: .degrees(45), clockwise: false)
+            ctx.stroke(wave2, with: .color(color), style: StrokeStyle(lineWidth: lw, lineCap: .round))
+        }
+    }
+}
+
+enum ToolIconKind {
+    case history, book, speaker
+}
+
 // MARK: - UIKit Keyboard Bridge & Native Accessory Bar
 final class KeyboardBridge: ObservableObject {
     @Published var isFocused: Bool = false
@@ -11,7 +140,6 @@ final class KeyboardBridge: ObservableObject {
     weak var textField: UITextField?
     private var cancellables = Set<AnyCancellable>()
 
-    // Exact UIKit keyboard spring parameters (curve 7)
     private let kbAnimation: Animation = .interpolatingSpring(mass: 3.0, stiffness: 1000.0, damping: 500.0)
 
     init() {
@@ -297,9 +425,11 @@ struct PracticeView: View {
     private let caretTimer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
     private var dark: Bool { app.data.isDark }
 
-    private var screenBg: Color { dark ? Color(hex: "1d1f25") : Color(hex: "f2f2f7") }
-    private var cardSurface: Color { dark ? Color(hex: "181a20") : Color.white }
-    private var circleSurface: Color { dark ? Color(hex: "25272f") : Color.white }
+    // Exact colors sampled from original ConjuGato dark screen
+    private var screenBg: Color { dark ? Color(hex: "191b20") : Color(hex: "f2f2f7") }
+    private var cardSurface: Color { dark ? Color(hex: "22242a") : Color.white }
+    private var squircleSurface: Color { dark ? Color(hex: "22242b") : Color.white }
+    private var toolIconColor: Color { dark ? Color(hex: "7e818c") : Color(hex: "6b7280") }
 
     private func lerp(_ a: CGFloat, _ b: CGFloat, _ t: CGFloat) -> CGFloat {
         a + (b - a) * t
@@ -310,13 +440,12 @@ struct PracticeView: View {
             GeometryReader { geo in
                 let globalTop = geo.frame(in: .global).minY
                 let closedH = geo.size.height
-                let rawOpenH = max(280, kb.openKbTopY - globalTop)
+                let rawOpenH = max(270, kb.openKbTopY - globalTop)
                 let t = kb.kbProgress
 
                 ZStack(alignment: .top) {
-                    screenBg.ignoresSafeArea()
+                    screenBg.ignoresSafeArea(edges: .top)
 
-                    // Hidden native UITextField driving iOS keyboard + attached flat accessory bar
                     HiddenKeyboardInput(
                         text: $typedText,
                         isSolved: isSolved,
@@ -332,17 +461,16 @@ struct PracticeView: View {
                     .allowsHitTesting(false)
 
                     VStack(spacing: 0) {
-                        // Stationary Goal Header (never jumps when keyboard opens)
                         goalHeader
-                            .padding(.top, 8)
+                            .padding(.top, 10)
 
                         if let card = app.currentCard,
                            let verb = app.verb(for: card.verbId),
                            let tense = app.tense(for: card.tenseId),
                            let entry = app.form(for: card) {
-                            let goalH: CGFloat = 34
+                            let goalH: CGFloat = 38
                             let remClosed = max(420, closedH - goalH)
-                            let remOpen = max(250, rawOpenH - goalH)
+                            let remOpen = max(245, rawOpenH - goalH)
 
                             practiceLayout(
                                 card: card,
@@ -386,35 +514,35 @@ struct PracticeView: View {
         }
     }
 
-    // MARK: - Goal Bar (4pt thin & stationary like original)
+    // MARK: - Goal Bar (6pt rounded capsule track, exact spacing)
     private var goalHeader: some View {
         let goal = max(1, app.data.dailyGoal)
         let pct = min(1.0, Double(app.data.todayCount) / Double(goal))
 
-        return VStack(spacing: 5) {
+        return VStack(spacing: 7) {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(dark ? Color(hex: "2b2e37") : Color(hex: "dcdce2"))
+                    Capsule().fill(dark ? Color(hex: "282a33") : Color(hex: "dcdce2"))
                     Capsule()
                         .fill(Theme.accent)
                         .frame(width: max(pct > 0 ? 12 : 0, geo.size.width * pct))
                         .animation(.easeOut(duration: 0.28), value: pct)
                 }
             }
-            .frame(height: 4)
+            .frame(height: 6)
 
             HStack {
                 Text("Ежедневная цель")
                 Spacer()
                 Text("\(app.data.todayCount) / \(app.data.dailyGoal)")
             }
-            .font(Theme.font(12.5))
-            .foregroundStyle(Theme.textSec(dark))
+            .font(Theme.font(13.5))
+            .foregroundStyle(Color(hex: "8a8d98"))
         }
         .padding(.horizontal, 16)
     }
 
-    // MARK: - Deterministic Interpolated Layout
+    // MARK: - Proportional Layout Matching Screenshot 1:1
     private func practiceLayout(
         card: PracticeCard,
         verb: Verb,
@@ -424,56 +552,54 @@ struct PracticeView: View {
         remOpen: CGFloat,
         t: CGFloat
     ) -> some View {
-        // Scale down slightly only on compact screens (e.g. SE or extra tall keyboards)
-        let s = min(1.0, remOpen / 372.0)
+        let s = min(1.0, remOpen / 365.0)
 
-        let topGap = lerp(remClosed * 0.082, 16 * s, t)
-        let verbToCardGap = lerp(remClosed * 0.112, 44 * s, t) // to card top edge (pills sit 16pt higher)
-        let cardH = lerp(min(306, remClosed * 0.445), 168 * s, t)
-        let pronounTop = lerp(66, 38 * s, t)
-        let inputCenterY = lerp(162, 108 * s, t)
-        let cardToButtonsGap = lerp(36, 18 * s, t)
-        let btnSize = lerp(64, 46 * s, t)
-        let btnScale = btnSize / 64.0
-        let btnSpacing = lerp(26, 20, t)
+        let topGap = lerp(remClosed * 0.105, 14 * s, t)
+        let verbToPillsGap = lerp(remClosed * 0.108, 24 * s, t)
+        let cardH = lerp(min(282, remClosed * 0.432), 164 * s, t)
+        let pronounTop = lerp(60, 36 * s, t)
+        let inputCenterY = lerp(152, 106 * s, t)
+        let cardToButtonsGap = lerp(min(30, remClosed * 0.045), 16 * s, t)
+        let btnSize = lerp(68, 48 * s, t)
+        let btnScale = btnSize / 68.0
+        let btnSpacing = lerp(30, 22, t)
         let closedElementsAlpha = Double(max(0, 1.0 - t * 2.4))
 
         return VStack(spacing: 0) {
             Spacer().frame(height: topGap)
 
-            // Verb Translation & Infinitive (constant font sizes — zero glyph flicker)
-            VStack(spacing: 3) {
+            // Translation & Infinitive
+            VStack(spacing: 4) {
                 Text(verb.ru)
-                    .font(Theme.font(19, weight: .regular))
-                    .foregroundStyle(Theme.textSec(dark))
+                    .font(Theme.font(19.5, weight: .regular))
+                    .foregroundStyle(Color(hex: "9295a0"))
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .minimumScaleFactor(0.82)
                     .opacity(app.data.displayMode == "hide-translation" ? 0 : 1)
 
                 Text(verb.infinitive)
-                    .font(Theme.font(35, weight: .semibold))
+                    .font(Theme.font(37, weight: .semibold))
                     .foregroundStyle(Theme.text(dark))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .opacity(app.data.displayMode == "hide-infinitive" ? 0 : 1)
             }
-            .frame(minHeight: 62)
+            .frame(minHeight: 66)
             .padding(.horizontal, 20)
 
-            Spacer().frame(height: max(18, verbToCardGap - 16))
+            Spacer().frame(height: verbToPillsGap)
 
-            // Main Card + Overlapping Tense Pills (32pt tall -> 16pt overlap)
+            // Main Card + Overlapping Tense Pills (34pt tall -> 17pt overlap)
             ZStack(alignment: .top) {
-                // Card Body
                 ZStack(alignment: .top) {
                     RoundedRectangle(cornerRadius: 34, style: .continuous)
                         .fill(cardSurface)
-                        .shadow(color: .black.opacity(dark ? 0.34 : 0.08), radius: 18, x: 0, y: 10)
+                        .shadow(color: .black.opacity(dark ? 0.42 : 0.08), radius: 14, x: 0, y: 8)
 
                     // Pronoun
                     Text(pronounTitle(card: card, tense: tense))
-                        .font(Theme.font(32, weight: .semibold))
+                        .font(Theme.font(33, weight: .semibold))
                         .foregroundStyle(Theme.text(dark))
                         .padding(.top, pronounTop)
 
@@ -481,8 +607,8 @@ struct PracticeView: View {
                     ZStack {
                         if typedText.isEmpty {
                             Capsule()
-                                .fill(Color(hex: "525562"))
-                                .frame(width: 220, height: 1.5)
+                                .fill(Color(hex: "6d717d"))
+                                .frame(width: 215, height: 2)
                                 .opacity(closedElementsAlpha)
                         }
 
@@ -506,14 +632,14 @@ struct PracticeView: View {
                     .frame(height: 44)
                     .offset(y: inputCenterY - 22)
 
-                    // Closed Hint Prompt (anchored smoothly near card bottom)
+                    // Prompt text near bottom
                     VStack(spacing: 0) {
                         Spacer()
                         Text(typedText.isEmpty
                              ? "Нажмите на линию, чтобы начать ввод"
                              : "Нажмите на текст ответа, чтобы продолжить ввод")
-                            .font(Theme.font(13.5, weight: .regular))
-                            .foregroundStyle(Theme.textSec(dark))
+                            .font(Theme.font(14.5, weight: .regular))
+                            .foregroundStyle(Color(hex: "8b8e99"))
                             .lineLimit(1)
                             .minimumScaleFactor(0.85)
                             .padding(.horizontal, 20)
@@ -522,7 +648,7 @@ struct PracticeView: View {
                     .opacity(closedElementsAlpha)
                     .allowsHitTesting(false)
 
-                    // AVL Tip (if triggered)
+                    // AVL Tip
                     if !avlTip.isEmpty {
                         VStack {
                             Spacer()
@@ -545,25 +671,24 @@ struct PracticeView: View {
                     holdCaretSolid()
                     kb.focus()
                 }
-                .padding(.top, 16)
+                .padding(.top, 17)
 
-                // Tense Pills centered strictly on the top edge of the card
                 pillsOverlay(tense: tense)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 18)
 
             Spacer().frame(height: cardToButtonsGap)
 
-            // 3 Circular Tool Buttons (GPU-scaled without SF Symbol snap)
+            // 3 Squircle Tool Buttons (68x68, cornerRadius 22, custom vector icons)
             HStack(spacing: btnSpacing) {
-                circleToolButton(icon: "clock.arrow.circlepath", scale: btnScale, boxSize: btnSize, disabled: app.historyStack.isEmpty) {
+                squircleToolButton(kind: .history, scale: btnScale, boxSize: btnSize, disabled: app.historyStack.isEmpty) {
                     app.goPreviousCard()
                 }
-                circleToolButton(icon: "book", scale: btnScale, boxSize: btnSize, disabled: false) {
+                squircleToolButton(kind: .book, scale: btnScale, boxSize: btnSize, disabled: false) {
                     kb.dismiss()
                     showVerbTable = true
                 }
-                circleToolButton(icon: "speaker.wave.2", scale: btnScale, boxSize: btnSize, disabled: false) {
+                squircleToolButton(kind: .speaker, scale: btnScale, boxSize: btnSize, disabled: false) {
                     app.speak(isSolved ? solvedMatch : verb.infinitive)
                 }
             }
@@ -577,42 +702,53 @@ struct PracticeView: View {
         let c1 = tense.style.colors(dark: dark)
         let c2 = PillStyle.mood.colors(dark: dark)
 
-        return HStack(spacing: compact ? 8 : 10) {
+        return HStack(spacing: compact ? 8 : 11) {
             Text(tense.pill)
-                .font(Theme.font(compact ? 14.5 : 16, weight: .medium))
+                .font(Theme.font(compact ? 15 : 16.5, weight: .semibold))
                 .foregroundStyle(c1.fg)
-                .padding(.horizontal, compact ? 14 : 18)
-                .frame(height: 32)
+                .padding(.horizontal, compact ? 15 : 20)
+                .frame(height: 34)
                 .background(Capsule().fill(c1.bg))
 
             if tense.showMoodPill {
                 Text(tense.mood)
-                    .font(Theme.font(compact ? 14.5 : 16, weight: .medium))
+                    .font(Theme.font(compact ? 15 : 16.5, weight: .semibold))
                     .foregroundStyle(c2.fg)
-                    .padding(.horizontal, compact ? 14 : 18)
-                    .frame(height: 32)
+                    .padding(.horizontal, compact ? 15 : 20)
+                    .frame(height: 34)
                     .background(Capsule().fill(c2.bg))
             }
         }
     }
 
-    private func circleToolButton(icon: String, scale: CGFloat, boxSize: CGFloat, disabled: Bool, action: @escaping () -> Void) -> some View {
+    private func squircleToolButton(kind: ToolIconKind, scale: CGFloat, boxSize: CGFloat, disabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon)
-                .font(.system(size: 22, weight: .regular))
-                .foregroundStyle(Color(hex: "858895"))
-                .frame(width: 64, height: 64)
-                .background(
-                    Circle()
-                        .fill(circleSurface)
-                        .shadow(color: .black.opacity(dark ? 0.26 : 0.08), radius: 8, x: 0, y: 4)
-                )
-                .scaleEffect(scale)
-                .frame(width: boxSize, height: boxSize)
+            ZStack {
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(squircleSurface)
+                    .shadow(color: .black.opacity(dark ? 0.36 : 0.08), radius: 10, x: 0, y: 6)
+
+                Group {
+                    switch kind {
+                    case .history:
+                        ToolHistoryIcon(color: toolIconColor)
+                            .frame(width: 31, height: 31)
+                    case .book:
+                        ToolBookIcon(color: toolIconColor)
+                            .frame(width: 32, height: 30)
+                    case .speaker:
+                        ToolSpeakerIcon(color: toolIconColor)
+                            .frame(width: 33, height: 31)
+                    }
+                }
+            }
+            .frame(width: 68, height: 68)
+            .scaleEffect(scale)
+            .frame(width: boxSize, height: boxSize)
         }
         .buttonStyle(.plain)
         .disabled(disabled)
-        .opacity(disabled ? 0.42 : 1.0)
+        .opacity(disabled ? 0.48 : 1.0)
     }
 
     private var emptyFilterState: some View {
